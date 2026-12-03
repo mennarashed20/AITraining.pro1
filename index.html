@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuGen Pro | مُولّد التوثيق الذكي للملفات وقواعد البيانات</title>
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل خطوط عربية عصرية (Cairo & Tajawal & Fira Code للأكواد) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Fira+Code:wght@400;500;600&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'Tajawal', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            300: '#93c5fd',
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        /* تخصيص شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 0.7);
+        }
+        .dropzone-active {
+            border-color: #2563eb !important;
+            background-color: rgba(37, 99, 235, 0.08) !important;
+            transform: scale(1.01);
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+        /* تنسيقات معاينة مستند Word داخل النافذة المنبثقة */
+        .word-preview-sheet {
+            font-family: 'Cairo', 'Arial', sans-serif;
+            line-height: 1.8;
+        }
+        .word-preview-sheet h1, .word-preview-sheet h2, .word-preview-sheet h3 {
+            font-weight: 800;
+        }
+        .word-preview-sheet table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+        }
+        .word-preview-sheet th, .word-preview-sheet td {
+            border: 1px solid #cbd5e1;
+            padding: 10px 14px;
+            text-align: right;
+        }
+        .dark .word-preview-sheet th, .dark .word-preview-sheet td {
+            border-color: #334155;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+    <!-- حاوية الإشعارات العائمة (بديل احترافي لـ alert) -->
+    <div id="toast-container" class="fixed top-5 left-5 z-50 flex flex-col gap-3 max-w-md w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- الشريط العلوي (Navbar) -->
+    <header class="sticky top-0 z-40 backdrop-blur-xl bg-white/85 dark:bg-slate-900/85 border-b border-slate-200/80 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+            <!-- الشعار واسم المنصة -->
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-600 via-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-brand-500/25 shrink-0">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl sm:text-2xl font-black tracking-tight bg-gradient-to-l from-brand-600 to-indigo-600 dark:from-brand-400 dark:to-indigo-400 bg-clip-text text-transparent">
+                            DocuGen Pro
+                        </h1>
+                        <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+                            v2.5 الذكي
+                        </span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
+                        مُولّد التوثيق الذكي للملفات البرمجية وقواعد البيانات بصيغة Word
+                    </p>
+                </div>
+            </div>
+
+            <!-- أزرار التحكم السريعة -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="loadDemoFiles()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition-all cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    <span>تجربة بملفات جاهزة</span>
+                </button>
+
+                <!-- زر تبديل الوضع الليلي/النهاري -->
+                <button id="theme-toggle" onclick="toggleTheme()" aria-label="تبديل المظهر" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer">
+                    <svg id="sun-icon" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <svg id="moon-icon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <!-- قسم الترحيب ومنطقة رفع الملفات -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <!-- بطاقة الشرح والمميزات -->
+            <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 via-brand-950 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden flex flex-col justify-between border border-slate-800">
+                <!-- دوائر زخرفية -->
+                <div class="absolute -top-16 -left-16 w-48 h-48 bg-brand-500/20 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="absolute -bottom-16 -right-16 w-56 h-56 bg-indigo-500/20 rounded-full blur-2xl pointer-events-none"></div>
+
+                <div class="relative z-10 space-y-4">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-brand-200 border border-white/10">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        تحليل فوري وآمن 100% داخل متصفحك
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-black leading-snug">
+                        حوّل أكوادك وقواعد بياناتك إلى <span class="text-brand-400">مستندات Word</span> احترافية!
+                    </h2>
+                    <p class="text-slate-300 text-sm leading-relaxed">
+                        ارفع أي ملفات برمجية (<code class="text-amber-300 font-mono">.py, .js, .php, .java</code>) أو نسخ احتياطية لقواعد البيانات (<code class="text-emerald-300 font-mono">.sql, .bak, .dump, .sqlite</code>) أو إعدادات (<code class="text-sky-300 font-mono">.json, .env, .yaml</code>). يقوم النظام بقراءة محتواها، استخراج الدوال والجداول، كشف الارتباطات، وتوليد ملف <strong>Word منفصل لكل ملف بنفس اسمه</strong>.
+                    </p>
+                </div>
+
+                <!-- تنبيه منع PDF و Word -->
+                <div class="relative z-10 mt-6 p-4 rounded-2xl bg-rose-500/15 border border-rose-400/30 flex items-start gap-3">
+                    <svg class="w-6 h-6 text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                    <div class="text-xs text-rose-100 leading-relaxed">
+                        <strong class="block text-rose-300 text-sm mb-0.5">تنبيه الامتدادات المستبعدة:</strong>
+                        يُمنع رفع ملفات <strong>PDF</strong> أو <strong>Word (.doc, .docx)</strong>؛ لأن النظام مخصص لتحليل الملفات التقنية غير المستندية وتحويلها إلى تقارير Word.
+                    </div>
+                </div>
+            </div>
+
+            <!-- منطقة السحب والإفلات (Dropzone) -->
+            <div class="lg:col-span-7 flex flex-col">
+                <div id="dropzone" class="flex-1 bg-white dark:bg-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-brand-500 dark:hover:border-brand-500 rounded-3xl p-8 flex flex-col items-center justify-center text-center transition-all duration-200 cursor-pointer shadow-sm group relative">
+                    <input type="file" id="file-input" multiple class="hidden" />
+                    
+                    <div class="w-20 h-20 rounded-3xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform animate-float border border-brand-100 dark:border-brand-900">
+                        <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                        </svg>
+                    </div>
+
+                    <h3 class="text-xl font-extrabold text-slate-800 dark:text-white mb-2">
+                        اسحب الملفات وأفلتها هنا، أو انقر للاختيار
+                    </h3>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mb-6">
+                        يمكنك رفع عدة ملفات دفعة واحدة (اسكريبتات Python، نسخ SQL الاحتياطية، ملفات JSON/ENV/JS/PHP/C++ وغيرها)
+                    </p>
+
+                    <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800">.py</span>
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800">.sql / .bak / .dump</span>
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800">.js / .ts</span>
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800">.json / .xml / .env</span>
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">+30 امتداد تقني</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button type="button" onclick="document.getElementById('file-input').click()" class="px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-600/25 transition-all cursor-pointer">
+                            استعراض الملفات من الجهاز
+                        </button>
+                        <button type="button" onclick="event.stopPropagation(); loadDemoFiles();" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition-all cursor-pointer">
+                            تحميل مشروع تجريبي (Python + DB)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- لوحة الإحصائيات الحية (تظهر عند وجود ملفات) -->
+        <section id="stats-section" class="hidden space-y-6">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">الملفات المُحللة</p>
+                        <p id="stat-files" class="text-2xl font-black text-slate-900 dark:text-white">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">الدوال والجداول</p>
+                        <p id="stat-entities" class="text-2xl font-black text-slate-900 dark:text-white">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-violet-50 dark:bg-violet-950 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">الارتباطات المكتشفة</p>
+                        <p id="stat-relations" class="text-2xl font-black text-slate-900 dark:text-white">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">إجمالي الأسطر المحللة</p>
+                        <p id="stat-lines" class="text-2xl font-black text-slate-900 dark:text-white">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- شريط الإجراءات الجماعية -->
+            <div class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                    <h3 class="font-extrabold text-base sm:text-lg text-slate-800 dark:text-white">
+                        قائمة الملفات المُحللة والجاهزة للتصدير كـ Word
+                    </h3>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
+                    <button onclick="downloadAllWordDocs()" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition-all cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span>تحميل كل ملفات Word (كل ملف باسمه)</span>
+                    </button>
+                    <button onclick="clearAllFiles()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 font-bold text-sm border border-rose-200 dark:border-rose-900 transition-all cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        <span>مسح الكل</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- خريطة العلاقات والارتباطات التفاعلية (Architecture & Dependency Map) -->
+            <div id="architecture-map-card" class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div class="p-5 sm:p-6 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                            <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path></svg>
+                            خريطة الارتباطات البنيوية وتدفق البيانات بين الملفات
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            يوضح هذا المخطط دور كل ملف في المنظومة وكيفية ارتباطه بالملفات أو الجداول الأخرى (انقر على أي عقدة لمعاينة توثيقها)
+                        </p>
+                    </div>
+                    <span class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 self-start sm:self-center">
+                        تحليل تلقائي للروابط
+                    </span>
+                </div>
+                <div id="architecture-map-container" class="p-6 bg-slate-50/70 dark:bg-slate-950/50 overflow-x-auto">
+                    <!-- يتم توليد المخطط التفاعلي هنا عبر JS -->
+                </div>
+            </div>
+
+            <!-- شبكة بطاقات الملفات المحللة -->
+            <div id="files-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- يتم إدراج بطاقات الملفات هنا ديناميكياً -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- التذييل (Footer) -->
+    <footer class="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+            <p class="font-semibold">
+                © 2026 <strong class="text-slate-700 dark:text-slate-200">DocuGen Pro</strong> — نظام التوثيق الذكي للأكواد البرمجية وقواعد البيانات.
+            </p>
+            <p>
+                جميع عمليات التحليل وتوليد مستندات Word تتم محلياً داخل متصفحك بخصوصية تامة.
+            </p>
+        </div>
+    </footer>
+
+    <!-- نافذة معاينة التوثيق الكامل (Preview Modal) -->
+    <div id="preview-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-6">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-5xl max-h-[92vh] rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden">
+            <!-- رأس النافذة -->
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50 dark:bg-slate-900/90">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold shrink-0">
+                        W
+                    </div>
+                    <div class="truncate">
+                        <h3 id="modal-title" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate">
+                            معاينة التوثيق
+                        </h3>
+                        <p id="modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                            جاهز للتصدير بصيغة Microsoft Word (.doc)
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="modal-download-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span>تحميل ملف Word</span>
+                    </button>
+                    <button onclick="closePreviewModal()" class="p-2.5 rounded-xl bg-slate-200/70 hover:bg-slate-300/70 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- جسم المعاينة (محاكاة ورقة Word) -->
+            <div class="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-100 dark:bg-slate-950">
+                <div id="modal-content" class="word-preview-sheet max-w-4xl mx-auto bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 p-6 sm:p-10 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800">
+                    <!-- يتم حقن محتوى التقرير هنا -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. إدارة الحالة العامة (State Management) والامتدادات الممنوعة
+        // =========================================================================
+        let analyzedFiles = []; // مصفوفة تخزين الملفات المحللة
+        const BLOCKED_EXTENSIONS = ['pdf', 'doc', 'docx'];
+
+        // تهيئة الوضع الليلي/النهاري بناءً على تفضيل النظام
+        (function initTheme() {
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+        }
+
+        // نظام الإشعارات الاحترافي (Toast Notification)
+        function showToast(title, message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                error: 'bg-rose-600 text-white border-rose-500 shadow-rose-900/30',
+                success: 'bg-emerald-600 text-white border-emerald-500 shadow-emerald-900/30',
+                warning: 'bg-amber-600 text-white border-amber-500 shadow-amber-900/30',
+                info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700 shadow-slate-900/30'
+            };
+
+            const icons = {
+                error: '<svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>',
+                success: '<svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>',
+                warning: '<svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>',
+                info: '<svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>'
+            };
+
+            toast.className = `pointer-events-auto flex items-start gap-3 p-4 rounded-2xl border shadow-xl transition-all duration-300 transform translate-y-0 opacity-100 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                ${icons[type] || icons.info}
+                <div class="flex-1 text-sm">
+                    <p class="font-extrabold">${escapeHtml(title)}</p>
+                    <p class="text-xs opacity-90 mt-0.5 leading-relaxed">${escapeHtml(message)}</p>
+                </div>
+                <button onclick="this.parentElement.remove()" class="opacity-75 hover:opacity-100 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            `;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 6000);
+        }
+
+        // =========================================================================
+        // 2. إعداد منطقة السحب والإفلات واستقبال الملفات
+        // =========================================================================
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('file-input');
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            }, false);
+        });
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropzone.addEventListener(eventName, () => dropzone.classList.add('dropzone-active'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, () => dropzone.classList.remove('dropzone-active'), false);
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            handleUploadedFiles(files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleUploadedFiles(e.target.files);
+            fileInput.value = ''; // إعادة التعيين للسماح برفع نفس الملف مجدداً إذا لزم
+        });
+
+        // معالجة الملفات المرفوعة والتحقق من الامتداد
+        async function handleUploadedFiles(fileList) {
+            if (!fileList || fileList.length === 0) return;
+
+            let acceptedCount = 0;
+            for (const file of fileList) {
+                const fileName = file.name;
+                const ext = fileName.includes('.') ? fileName.split('.').pop().toLowerCase() : 'txt';
+
+                // التحقق الصارم من رفض ملفات PDF و Word
+                if (BLOCKED_EXTENSIONS.includes(ext)) {
+                    showToast(
+                        `تم رفض الملف: ${fileName}`,
+                        'هذا النظام مخصص لتحليل الأكواد البرمجية وملفات قواعد البيانات والإعدادات وتحويلها إلى Word، ولا يقبل ملفات PDF أو Word جاهزة.',
+                        'error'
+                    );
+                    continue;
+                }
+
+                try {
+                    const content = await readFileContent(file);
+                    const analysis = analyzeFileIntelligently(fileName, ext, file.size, content);
+                    
+                    // تحديث الملف إذا كان مرفوعاً مسبقاً بنفس الاسم أو إضافته
+                    const existingIndex = analyzedFiles.findIndex(f => f.fileName === fileName);
+                    if (existingIndex !== -1) {
+                        analyzedFiles[existingIndex] = analysis;
+                    } else {
+                        analyzedFiles.push(analysis);
+                    }
+                    acceptedCount++;
+                } catch (err) {
+                    showToast(`خطأ في قراءة ${fileName}`, 'تعذر قراءة محتوى الملف النصي أو البنيوي.', 'error');
+                }
+            }
+
+            if (acceptedCount > 0) {
+                crossLinkProjectFiles(); // ربط الملفات المرفوعة ببعضها البعض
+                renderDashboard();
+                showToast(
+                    'اكتمل التحليل الذكي بنجاح!',
+                    `تم تحليل ${acceptedCount} ملف وتوليد مستندات التوثيق الخاصة بها جاهزة للتنزيل بصيغة Word.`,
+                    'success'
+                );
+            }
+        }
+
+        function readFileContent(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result || '');
+                reader.onerror = (e) => reject(e);
+                reader.readAsText(file, 'UTF-8');
+            });
+        }
+
+        // =========================================================================
+        // 3. محرك التحليل الذكي للأكواد وقواعد البيانات (Smart Analyzer Engine)
+        // =========================================================================
+        function analyzeFileIntelligently(fileName, ext, sizeBytes, rawContent) {
+            const baseName = fileName.includes('.') ? fileName.substring(0, fileName.lastIndexOf('.')) : fileName;
+            const lines = rawContent.split(/\r?\n/);
+            const lineCount = lines.length;
+            const nonEmptyLines = lines.filter(l => l.trim().length > 0).length;
+            const formattedSize = formatBytes(sizeBytes);
+
+            const dbExtensions = ['sql', 'bak', 'dump', 'db', 'sqlite', 'sqlite3', 'mdb', 'psql'];
+            const configExtensions = ['json', 'xml', 'yaml', 'yml', 'env', 'ini', 'toml', 'csv', 'tsv', 'log'];
+            const codeExtensions = ['py', 'js', 'ts', 'jsx', 'tsx', 'php', 'java', 'cs', 'cpp', 'c', 'h', 'go', 'rb', 'rs', 'swift', 'kt', 'sh', 'bash', 'html', 'css'];
+
+            let category = 'code';
+            if (dbExtensions.includes(ext) || /CREATE\s+TABLE|INSERT\s+INTO|ALTER\s+TABLE|SELECT\s+.*\s+FROM/i.test(rawContent)) {
+                category = 'database';
+            } else if (configExtensions.includes(ext)) {
+                category = 'config';
+            }
+
+            if (category === 'database') {
+                return analyzeDatabaseFile(fileName, baseName, ext, formattedSize, lineCount, nonEmptyLines, rawContent);
+            } else if (category === 'config') {
+                return analyzeConfigOrDataFile(fileName, baseName, ext, formattedSize, lineCount, nonEmptyLines, rawContent);
+            } else {
+                return analyzeCodeFile(fileName, baseName, ext, formattedSize, lineCount, nonEmptyLines, rawContent);
+            }
+        }
+
+        // أ) تحليل ملفات البرمجة (Python, JS, PHP, Java, C++, إلخ)
+        function analyzeCodeFile(fileName, baseName, ext, formattedSize, lineCount, nonEmptyLines, content) {
+            const imports = new Set();
+            const functions = [];
+            const classes = [];
+            const globalVars = [];
+            const apiEndpoints = [];
+
+            const lines = content.split(/\r?\n/);
+
+            // 1. استخراج الاعتماديات والملفات المرتبطة (Imports / Requires / Includes)
+            const importPatterns = [
+                /^\s*import\s+([a-zA-Z0-9_.,\s]+)/gm,
+                /^\s*from\s+([a-zA-Z0-9_.]+)\s+import\s+([a-zA-Z0-9_.*,\s]+)/gm,
+                /require\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
+                /import\s+.*?\s+from\s+['"]([^'"]+)['"]/g,
+                /#include\s*[<"]([^>"]+)[>"]/g,
+                /(?:require|include)(?:_once)?\s*\(?\s*['"]([^'"]+)['"]/g,
+                /using\s+([a-zA-Z0-9_.]+)\s*;/g
+            ];
+
+            importPatterns.forEach(regex => {
+                let match;
+                while ((match = regex.exec(content)) !== null) {
+                    const mod = match[1].trim();
+                    if (mod) imports.add(mod);
+                }
+            });
+
+            // 2. استخراج الكلاسات (Classes)
+            const classRegex = /(?:^|\s)(?:export\s+(?:default\s+)?)?(?:abstract\s+)?class\s+([a-zA-Z0-9_]+)(?:\s*(?:extends|implements|\()\s*([a-zA-Z0-9_.,\s]+))?/gm;
+            let cMatch;
+            while ((cMatch = classRegex.exec(content)) !== null) {
+                const className = cMatch[1];
+                const parentClass = cMatch[2] ? cMatch[2].replace(/[):{]/g, '').trim() : null;
+                classes.push({
+                    name: className,
+                    parent: parentClass,
+                    description: parentClass
+                        ? `كلاس برمجي يرث الخصائص والسلوكيات من (${parentClass}) لتنظيم الكيانات والعمليات المرتبطة بـ ${className}.`
+                        : `كلاس برمجي مستقل يُمثل وحدة منطقية مسؤولة عن إدارة بيانات وعمليات ${className}.`
+                });
+            }
+
+            // 3. استخراج الدوال (Functions / Methods) مع شرح ذكي لكل دالة
+            const funcRegexes = [
+                /^\s*(?:async\s+)?def\s+([a-zA-Z0-9_]+)\s*\(([^)]*)\)/gm, // Python
+                /^\s*(?:export\s+)?(?:async\s+)?function\s+([a-zA-Z0-9_]+)\s*\(([^)]*)\)/gm, // JS/TS/PHP
+                /^\s*(?:const|let|var)\s+([a-zA-Z0-9_]+)\s*=\s*(?:async\s*)?\(([^)]*)\)\s*=>/gm, // Arrow Functions
+                /^\s*(?:public|private|protected|static|\s)*[\w<>\[\]]+\s+([a-zA-Z0-9_]+)\s*\(([^)]*)\)\s*\{/gm // Java/C#/C++
+            ];
+
+            const seenFuncs = new Set();
+            funcRegexes.forEach(regex => {
+                let fMatch;
+                while ((fMatch = regex.exec(content)) !== null) {
+                    const funcName = fMatch[1];
+                    const params = fMatch[2] ? fMatch[2].trim() : '';
+                    if (['if', 'for', 'while', 'switch', 'catch', 'return'].includes(funcName)) continue;
+                    if (seenFuncs.has(funcName)) continue;
+                    seenFuncs.add(funcName);
+
+                    functions.push({
+                        name: funcName,
+                        params: params || 'بدون معاملات (Parameters)',
+                        purpose: inferFunctionPurpose(funcName, params, content)
+                    });
+                }
+            });
+
+            // 4. استخراج مسارات API إن وجدت (Flask, FastAPI, Express, Laravel)
+            const routeRegex = /@(?:app|router|bp)\.(?:route|get|post|put|delete)\s*\(\s*['"]([^'"]+)['"]|(?:app|router)\.(?:get|post|put|delete)\s*\(\s*['"]([^'"]+)['"]/gi;
+            let rMatch;
+            while ((rMatch = routeRegex.exec(content)) !== null) {
+                apiEndpoints.push(rMatch[1] || rMatch[2]);
+            }
+
+            // 5. استخراج المتغيرات والثوابت العامة
+            lines.forEach(line => {
+                const trimmed = line.trim();
+                const constMatch = trimmed.match(/^([A-Z][A-Z0-9_]{2,})\s*=\s*(.+)$/);
+                if (constMatch && globalVars.length < 12) {
+                    globalVars.push({
+                        name: constMatch[1],
+                        valuePreview: constMatch[2].length > 45 ? constMatch[2].substring(0, 45) + '...' : constMatch[2]
+                    });
+                }
+            });
+
+            // 6. استنتاج الدور الوظيفي للملف داخل المشروع
+            const roleInfo = inferCodeFileRole(fileName, ext, content, functions, classes, apiEndpoints, Array.from(imports));
+
+            // 7. بناء خطوات سير العمل المنطقية داخل الملف
+            const executionSteps = buildCodeExecutionSteps(fileName, ext, Array.from(imports), classes, functions, apiEndpoints);
+
+            return {
+                id: 'doc_' + Math.random().toString(36).substring(2, 10),
+                fileName,
+                baseName,
+                ext,
+                category: 'code',
+                categoryLabel: getLanguageName(ext),
+                formattedSize,
+                lineCount,
+                nonEmptyLines,
+                roleTitle: roleInfo.title,
+                roleSummary: roleInfo.summary,
+                howItWorks: roleInfo.howItWorks,
+                imports: Array.from(imports),
+                classes,
+                functions,
+                globalVars,
+                apiEndpoints,
+                executionSteps,
+                projectLinks: [], // سيتم ملؤها بواسطة crossLinkProjectFiles
+                entityCount: functions.length + classes.length,
+                rawSnippet: lines.slice(0, 25).join('\n')
+            };
+        }
+
+        // ب) تحليل ملفات قواعد البيانات والنسخ الاحتياطية (.sql, .bak, .dump, .sqlite)
+        function analyzeDatabaseFile(fileName, baseName, ext, formattedSize, lineCount, nonEmptyLines, content) {
+            const tables = [];
+            const foreignKeys = [];
+            const views = [];
+            const procedures = [];
+            const triggers = [];
+            const insertStats = {};
+
+            // 1. استخراج الجداول CREATE TABLE وأعمدتها
+            const createTableRegex = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"\[]?([a-zA-Z0-9_.]+)[`"\]]?\s*\(([\s\S]*?)\)\s*(?:ENGINE|DEFAULT|CHARSET|WITHOUT|;)/gi;
+            let tMatch;
+            while ((tMatch = createTableRegex.exec(content)) !== null) {
+                const tableName = tMatch[1];
+                const body = tMatch[2];
+                const columns = [];
+                const tablePKs = [];
+                const tableFKs = [];
+
+                const bodyLines = body.split(/,(?![^(]*\))/);
+                bodyLines.forEach(rawCol => {
+                    const colLine = rawCol.trim();
+                    if (!colLine) return;
+
+                    // فحص القيود والمفاتيح الخارجية
+                    const fkMatch = colLine.match(/FOREIGN\s+KEY\s*\([`"\[]?([a-zA-Z0-9_]+)[`"\]]?\)\s*REFERENCES\s+[`"\[]?([a-zA-Z0-9_.]+)[`"\]]?\s*\([`"\[]?([a-zA-Z0-9_]+)[`"\]]?\)/i);
+                    if (fkMatch) {
+                        const rel = {
+                            fromTable: tableName,
+                            fromColumn: fkMatch[1],
+                            toTable: fkMatch[2],
+                            toColumn: fkMatch[3]
+                        };
+                        foreignKeys.push(rel);
+                        tableFKs.push(rel);
+                        return;
+                    }
+
+                    const pkConstraintMatch = colLine.match(/PRIMARY\s+KEY\s*\(([^)]+)\)/i);
+                    if (pkConstraintMatch) {
+                        tablePKs.push(pkConstraintMatch[1].replace(/[`"\[\]]/g, '').trim());
+                        return;
+                    }
+
+                    if (/^(?:CONSTRAINT|KEY|INDEX|UNIQUE\s+KEY|FULLTEXT)/i.test(colLine)) {
+                        return;
+                    }
+
+                    // تحليل اسم العمود ونوع البيانات
+                    const colParts = colLine.match(/^[`"\[]?([a-zA-Z0-9_]+)[`"\]]?\s+([a-zA-Z0-9_]+(?:\([^)]+\))?)(.*)$/i);
+                    if (colParts) {
+                        const colName = colParts[1];
+                        const colType = colParts[2].toUpperCase();
+                        const constraints = colParts[3] || '';
+                        const isPK = /PRIMARY\s+KEY/i.test(constraints);
+                        const isNotNull = /NOT\s+NULL/i.test(constraints);
+                        const isUnique = /UNIQUE/i.test(constraints);
+                        const isAuto = /AUTO_INCREMENT|SERIAL|IDENTITY/i.test(constraints);
+
+                        if (isPK) tablePKs.push(colName);
+
+                        // فحص REFERENCES مضمنة في نفس سطر العمود
+                        const inlineRef = constraints.match(/REFERENCES\s+[`"\[]?([a-zA-Z0-9_.]+)[`"\]]?\s*\([`"\[]?([a-zA-Z0-9_]+)[`"\]]?\)/i);
+                        if (inlineRef) {
+                            const rel = {
+                                fromTable: tableName,
+                                fromColumn: colName,
+                                toTable: inlineRef[1],
+                                toColumn: inlineRef[2]
+                            };
+                            foreignKeys.push(rel);
+                            tableFKs.push(rel);
+                        }
+
+                        columns.push({
+                            name: colName,
+                            type: colType,
+                            isPK,
+                            isNotNull,
+                            isUnique,
+                            isAuto,
+                            meaning: inferColumnMeaning(colName, colType, isPK)
+                        });
+                    }
+                });
+
+                tables.push({
+                    name: tableName,
+                    columns,
+                    primaryKeys: tablePKs,
+                    foreignKeys: tableFKs,
+                    purpose: inferTablePurpose(tableName, columns)
+                });
+            }
+
+            // 2. استخراج العلاقات المضافة عبر ALTER TABLE
+            const alterFkRegex = /ALTER\s+TABLE\s+[`"\[]?([a-zA-Z0-9_.]+)[`"\]]?[\s\S]*?FOREIGN\s+KEY\s*\([`"\[]?([a-zA-Z0-9_]+)[`"\]]?\)\s*REFERENCES\s+[`"\[]?([a-zA-Z0-9_.]+)[`"\]]?\s*\([`"\[]?([a-zA-Z0-9_]+)[`"\]]?\)/gi;
+            let aMatch;
+            while ((aMatch = alterFkRegex.exec(content)) !== null) {
+                foreignKeys.push({
+                    fromTable: aMatch[1],
+                    fromColumn: aMatch[2],
+                    toTable: aMatch[3],
+                    toColumn: aMatch[4]
+                });
+            }
+
+            // 3. استخراج Views & Procedures & Triggers
+            const viewRegex = /CREATE\s+(?:OR\s+REPLACE\s+)?VIEW\s+[`"\[]?([a-zA-Z0-9_.]+)[`"\]]?/gi;
+            let vMatch;
+            while ((vMatch = viewRegex.exec(content)) !== null) views.push(vMatch[1]);
+
+            const procRegex = /CREATE\s+(?:OR\s+REPLACE\s+)?(?:PROCEDURE|FUNCTION)\s+[`"\[]?([a-zA-Z0-9_.]+)[`"\]]?/gi;
+            let pMatch;
+            while ((pMatch = procRegex.exec(content)) !== null) procedures.push(pMatch[1]);
+
+            const trigRegex = /CREATE\s+TRIGGER\s+[`"\[]?([a-zA-Z0-9_.]+)[`"\]]?/gi;
+            let trMatch;
+            while ((trMatch = trigRegex.exec(content)) !== null) triggers.push(trMatch[1]);
+
+            // 4. إحصاء عمليات الإدراج INSERT INTO
+            const insertRegex = /INSERT\s+(?:IGNORE\s+)?INTO\s+[`"\[]?([a-zA-Z0-9_.]+)[`"\]]?/gi;
+            let iMatch;
+            while ((iMatch = insertRegex.exec(content)) !== null) {
+                const tbl = iMatch[1];
+                insertStats[tbl] = (insertStats[tbl] || 0) + 1;
+            }
+
+            const isBackup = ['bak', 'dump'].includes(ext) || Object.keys(insertStats).length > 0;
+            const roleTitle = isBackup
+                ? 'نسخة احتياطية شاملة لقاعدة البيانات (Database Backup & Schema)'
+                : 'مخطط بناء وهيكلة قاعدة البيانات (Database Schema Definition)';
+
+            const roleSummary = `يمثل هذا الملف (${fileName}) البنية التخزينية لقاعدة البيانات، حيث يحتوي على تعريف لـ (${tables.length}) جدول بيانات رئيسي، و(${foreignKeys.length}) علاقة ربط مرجعية (Foreign Keys)، بالإضافة إلى ${Object.keys(insertStats).length > 0 ? 'بيانات مسجلة جاهزة للاستعادة (Seed / Backup Data)' : 'الهيكل التأسيسي للجداول والقيود'}.`;
+
+            const executionSteps = [
+                'تهيئة بيئة قاعدة البيانات وضبط الترميز القياسي لضمان سلامة النصوص العربية والبيانات.',
+                tables.length > 0 ? `إنشاء الجداول الأساسية (${tables.map(t => t.name).slice(0, 6).join('، ')}) وتحديد المفاتيح الأساسية (Primary Keys).` : 'فحص الكيانات والجداول المخزنة داخل النسخة الاحتياطية.',
+                foreignKeys.length > 0 ? `تطبيق قيود التكامل المرجعي (Foreign Keys) لربط الجداول ببعضها ومنع تضارب البيانات.` : 'تنظيم الفهارس والقيود على مستوى الحقول.',
+                Object.keys(insertStats).length > 0 ? `استعادة السجلات والبيانات الفعلية داخل ${Object.keys(insertStats).length} جدول عبر أوامر INSERT.` : 'تجهيز قاعدة البيانات لاستقبال العمليات من طبقة التطبيقات (Backend).'
+            ];
+
+            return {
+                id: 'doc_' + Math.random().toString(36).substring(2, 10),
+                fileName,
+                baseName,
+                ext,
+                category: 'database',
+                categoryLabel: 'قاعدة بيانات / نسخة احتياطية',
+                formattedSize,
+                lineCount,
+                nonEmptyLines,
+                roleTitle,
+                roleSummary,
+                howItWorks: 'يعمل هذا الملف كمرجع مركزي لتخزين واسترجاع البيانات في النظام؛ حيث ترتبط به ملفات البرمجة (Models / Queries) للقراءة والكتابة، وتضمن العلاقات بين الجداول ترابط كيانات النظام.',
+                imports: foreignKeys.map(fk => `جدول ${fk.fromTable} ⬅ مرتبط مع ➡ جدول ${fk.toTable}`),
+                tables,
+                foreignKeys,
+                views,
+                procedures,
+                triggers,
+                insertStats,
+                executionSteps,
+                projectLinks: [],
+                entityCount: tables.length + views.length + procedures.length,
+                rawSnippet: content.split(/\r?\n/).slice(0, 25).join('\n')
+            };
+        }
+
+        // ج) تحليل ملفات الإعدادات والبيانات (.json, .env, .yaml, .xml, .csv)
+        function analyzeConfigOrDataFile(fileName, baseName, ext, formattedSize, lineCount, nonEmptyLines, content) {
+            const keys = [];
+            let roleTitle = 'ملف إعدادات وتكوين النظام (Configuration File)';
+            let roleSummary = `يُستخدم ملف (${fileName}) لتخزين الإعدادات التشغيلية، المتغيرات البيئية، أو البيانات المهيكلة التي يعتمد عليها التطبيق أثناء التشغيل.`;
+
+            if (ext === 'json') {
+                try {
+                    const parsed = JSON.parse(content);
+                    if (Array.isArray(parsed)) {
+                        roleTitle = 'ملف بيانات مهيكلة بصيغة JSON (Structured Dataset)';
+                        roleSummary = `يحتوي على مصفوفة بيانات تضم (${parsed.length}) سجل/عنصر منظم لتبادل البيانات بين الواجهات والخادم.`;
+                        if (parsed[0] && typeof parsed[0] === 'object') {
+                            Object.keys(parsed[0]).forEach(k => keys.push({ name: k, type: typeof parsed[0][k], desc: `حقل بيانات يمثل (${k}) داخل السجلات.` }));
+                        }
+                    } else if (typeof parsed === 'object' && parsed !== null) {
+                        if (parsed.dependencies || parsed.devDependencies) {
+                            roleTitle = 'ملف إدارة الحزم والاعتماديات (Package Manifest)';
+                            roleSummary = 'يُحدد هوية المشروع البرمجي والمكتبات الخارجية التي يعتمد عليها للعمل.';
+                        }
+                        Object.keys(parsed).forEach(k => {
+                            const val = parsed[k];
+                            const type = Array.isArray(val) ? `مصفوفة (${val.length} عناصر)` : typeof val;
+                            keys.push({ name: k, type, desc: `قسم/مفتاح إعداد رئيسي للتحكم في (${k}).` });
+                        });
+                    }
+                } catch (e) {
+                    keys.push({ name: 'JSON_Content', type: 'نص مهيكل', desc: 'يحتوي على بيانات بصيغة JSON.' });
+                }
+            } else if (ext === 'env' || ext === 'ini') {
+                roleTitle = 'ملف متغيرات البيئة والاتصال الحساسة (Environment Variables)';
+                roleSummary = 'يحتوي على مفاتيح الربط مع قواعد البيانات، منافذ التشغيل، وإعدادات الأمان الخاصة بالخادم.';
+                content.split(/\r?\n/).forEach(line => {
+                    const trimmed = line.trim();
+                    if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith(';')) return;
+                    const eqIdx = trimmed.indexOf('=');
+                    if (eqIdx > 0) {
+                        const k = trimmed.substring(0, eqIdx).trim();
+                        keys.push({ name: k, type: 'متغير بيئي', desc: inferEnvVarMeaning(k) });
+                    }
+                });
+            } else if (ext === 'csv') {
+                roleTitle = 'ملف بيانات جدولية (CSV Dataset)';
+                const lines = content.split(/\r?\n/).filter(l => l.trim());
+                const headers = lines[0] ? lines[0].split(',') : [];
+                roleSummary = `يحتوي على جدول بيانات يضم (${Math.max(0, lines.length - 1)}) صف و(${headers.length}) أعمدة.`;
+                headers.forEach(h => keys.push({ name: h.trim(), type: 'عمود بيانات', desc: `يمثل عمود (${h.trim()}) في السجلات.` }));
+            } else {
+                // XML / YAML / LOG
+                const keyMatches = content.match(/^\s*([a-zA-Z0-9_-]+)\s*:/gm) || content.match(/<([a-zA-Z0-9_-]+)>/g) || [];
+                const uniqueKeys = [...new Set(keyMatches.map(k => k.replace(/[:<>]/g, '').trim()))].slice(0, 20);
+                uniqueKeys.forEach(k => keys.push({ name: k, type: 'عنصر تكوين', desc: `عقدة إعدادات مسؤولة عن تعريف (${k}).` }));
+            }
+
+            return {
+                id: 'doc_' + Math.random().toString(36).substring(2, 10),
+                fileName,
+                baseName,
+                ext,
+                category: 'config',
+                categoryLabel: `ملف إعدادات / بيانات (.${ext})`,
+                formattedSize,
+                lineCount,
+                nonEmptyLines,
+                roleTitle,
+                roleSummary,
+                howItWorks: 'تتم قراءة هذا الملف عند بدء تشغيل التطبيق لضبط سلوك النظام وتوفير قيم الاتصال والتهيئة دون الحاجة لتعديل الكود المصدري.',
+                imports: keys.slice(0, 6).map(k => k.name),
+                configKeys: keys,
+                executionSteps: [
+                    'تحميل الملف وقراءة المفاتيح والقيم المخزنة بداخله عند تهيئة النظام.',
+                    'التحقق من وجود المتغيرات الأساسية وصحة تنسيق القيم.',
+                    'توزيع الإعدادات على وحدات البرمجة وقواعد البيانات المرتبطة.'
+                ],
+                projectLinks: [],
+                entityCount: keys.length,
+                rawSnippet: content.split(/\r?\n/).slice(0, 25).join('\n')
+            };
+        }
+
+        // =========================================================================
+        // 4. دوال الاستنتاج الذكي للدور والوظائف (Smart Inference Helpers)
+        // =========================================================================
+        function inferCodeFileRole(fileName, ext, content, functions, classes, apiEndpoints, imports) {
+            const lowerName = fileName.toLowerCase();
+            const lowerContent = content.toLowerCase();
+
+            if (apiEndpoints.length > 0 || lowerName.includes('route') || lowerName.includes('controller') || lowerName.includes('api') || lowerName.includes('views')) {
+                return {
+                    title: 'واجهة برمجية وموجّه طلبات (API & Routing Layer)',
+                    summary: `يعمل هذا الملف كنقطة استقبال ومعالجة للطلبات الواردة إلى النظام (${apiEndpoints.length} مسار مكتشف)، حيث يستقبل المدخلات، يتحقق منها، ويمررها إلى طبقة المنطق أو قاعدة البيانات.`,
+                    howItWorks: 'يربط هذا الملف بين واجهة المستخدم (أو الأنظمة الخارجية) وبين منطق الخادم الداخلي، ويعيد الاستجابات بصيغة منظمة.'
+                };
+            }
+            if (lowerName.includes('model') || lowerName.includes('schema') || lowerName.includes('entity') || lowerContent.includes('sqlalchemy') || lowerContent.includes('mongoose')) {
+                return {
+                    title: 'طبقة نمذجة البيانات (Data Models & ORM Layer)',
+                    summary: `يُعرّف هذا الملف هيكل الجداول والكيانات البرمجية وكيفية تمثيلها داخل قاعدة البيانات، مما يسهل عمليات الإضافة والتعديل والاستعلام.`,
+                    howItWorks: 'يعمل كجسر مباشر بين الكود البرمجي وجداول قاعدة البيانات، ويحدد العلاقات والقيود على البيانات.'
+                };
+            }
+            if (lowerName.includes('db') || lowerName.includes('database') || lowerName.includes('connect') || lowerContent.includes('sqlite3') || lowerContent.includes('psycopg2') || lowerContent.includes('mysql')) {
+                return {
+                    title: 'وحدة إدارة الاتصال بقاعدة البيانات (Database Connector)',
+                    summary: `يتولى هذا الملف فتح وإدارة جلسات الاتصال مع قاعدة البيانات وتنفيذ الاستعلامات بأمان.`,
+                    howItWorks: 'تعتمد عليه بقية ملفات المشروع للحصول على اتصال نشط بقاعدة البيانات وتنفيذ المعاملات.'
+                };
+            }
+            if (lowerName.includes('auth') || lowerName.includes('login') || lowerName.includes('security') || lowerName.includes('jwt') || lowerContent.includes('password') || lowerContent.includes('hash')) {
+                return {
+                    title: 'وحدة المصادقة والأمان (Authentication & Security Module)',
+                    summary: `مسؤول عن التحقق من هوية المستخدمين، تشفير كلمات المرور، وإدارة صلاحيات الوصول داخل النظام.`,
+                    howItWorks: 'يحمي المسارات والبيانات الحساسة عبر التحقق من الرموز الأمنية (Tokens) والجلسات قبل السماح بتنفيذ العمليات.'
+                };
+            }
+            if (lowerName.includes('util') || lowerName.includes('helper') || lowerName.includes('common') || lowerName.includes('tools')) {
+                return {
+                    title: 'مكتبة الدوال المساعدة المشتركة (Utilities & Helpers Module)',
+                    summary: `يضم مجموعة من الدوال القابلة لإعادة الاستخدام (${functions.length} دالة) لتنفيذ مهام متكررة مثل تنسيق النصوص، معالجة التواريخ، أو التحقق من البيانات.`,
+                    howItWorks: 'يتم استدعاؤه من قبل عدة ملفات أخرى في المشروع لتقليل تكرار الكود وتوحيد المعالجة.'
+                };
+            }
+            if (lowerName.includes('main') || lowerName.includes('app') || lowerName.includes('index') || lowerName.includes('server') || lowerContent.includes('__main__')) {
+                return {
+                    title: 'نقطة التشغيل الرئيسية للنظام (Main Application Entry Point)',
+                    summary: `يمثل هذا الملف القلب النابض ونقطة الانطلاق الرئيسية لتشغيل التطبيق، حيث يقوم بتهيئة الإعدادات، ربط الوحدات الفرعية، وبدء دورة التنفيذ.`,
+                    howItWorks: 'يستورد الوحدات والخدمات المختلفة ويربطها معاً لتعمل كمنظومة متكاملة.'
+                };
+            }
+            if (lowerName.includes('test') || lowerName.includes('spec')) {
+                return {
+                    title: 'وحدة الاختبارات الآلية وضمان الجودة (Automated Testing Suite)',
+                    summary: `يحتوي على حالات اختبار للتحقق من سلامة عمل الدوال والوحدات البرمجية واكتشاف الأخطاء مبكراً.`,
+                    howItWorks: 'يقوم بمحاكاة مدخلات متنوعة ومقارنة النتائج الفعلية بالنتائج المتوقعة لضمان استقرار النظام.'
+                };
+            }
+
+            return {
+                title: `وحدة برمجية متخصصة (${getLanguageName(ext)} Module)`,
+                summary: `يحتوي هذا الملف على منطق برمجي مكون من (${classes.length}) كلاس و(${functions.length}) دالة لتنفيذ مهام محددة ضمن بنية المشروع.`,
+                howItWorks: imports.length > 0
+                    ? `يتكامل هذا الملف مع (${imports.length}) مكتبة/وحدة خارجية لتنفيذ عمليات المعالجة وإخراج النتائج المطلوبة.`
+                    : 'يعمل كوحدة برمجية مستقلة تعالج المدخلات وتنفذ الخوارزميات المبرمجة بداخلها.'
+            };
+        }
+
+        function inferFunctionPurpose(funcName, params, fullContent) {
+            const name = funcName.toLowerCase();
+            if (name === '__init__' || name === 'constructor') return 'دالة البناء التلقائية (Constructor): تقوم بتهيئة الخصائص الأولية للكائن عند إنشائه.';
+            if (name.startsWith('get_') || name.startsWith('fetch') || name.startsWith('find') || name.startsWith('read') || name.startsWith('load')) {
+                return `دالة استرجاع وقراءة: تقوم بجلب البيانات أو السجلات المطلوبة ${params ? `بناءً على (${params})` : ''} وإرجاعها للجهة المستدعية.`;
+            }
+            if (name.startsWith('create_') || name.startsWith('add_') || name.startsWith('insert') || name.startsWith('save') || name.startsWith('register')) {
+                return `دالة إنشاء وحفظ: تتولى إضافة سجل جديد أو تخزين البيانات ${params ? `باستخدام (${params})` : ''} في النظام أو قاعدة البيانات.`;
+            }
+            if (name.startsWith('update_') || name.startsWith('edit_') || name.startsWith('modify') || name.startsWith('set_')) {
+                return `دالة تعديل وتحديث: تقوم بتحديث بيانات قائمة مسبقاً ${params ? `وفق المعطيات (${params})` : ''} وضمان حفظ التغييرات.`;
+            }
+            if (name.startsWith('delete_') || name.startsWith('remove_') || name.startsWith('drop') || name.startsWith('clear')) {
+                return `دالة حذف وإزالة: مسؤولة عن حذف السجلات أو العناصر المحددة بأمان من النظام.`;
+            }
+            if (name.startsWith('validate') || name.startsWith('check') || name.startsWith('verify') || name.startsWith('is_') || name.startsWith('has_')) {
+                return `دالة تحقق وفحص: تختبر صحة الشروط أو البيانات المدخلة وتُعيد نتيجة منطقية (صحيح/خطأ) قبل متابعة التنفيذ.`;
+            }
+            if (name.startsWith('auth') || name.startsWith('login') || name.startsWith('hash') || name.startsWith('encrypt') || name.startsWith('token')) {
+                return `دالة أمان ومصادقة: تعالج عمليات التحقق من الهوية أو التشفير لحماية بيانات المستخدمين.`;
+            }
+            if (name.startsWith('connect') || name.startsWith('init') || name.startsWith('setup') || name.startsWith('start') || name.startsWith('run')) {
+                return `دالة تهيئة وتشغيل: تقوم بإعداد الموارد وبدء الاتصال أو دورة العمل الرئيسية للوحدة.`;
+            }
+            if (name.startsWith('parse') || name.startsWith('format') || name.startsWith('convert') || name.startsWith('transform') || name.startsWith('export')) {
+                return `دالة معالجة وتحويل: تقوم بتحويل البيانات من صيغة إلى أخرى وتنسيقها لتكون جاهزة للعرض أو التصدير.`;
+            }
+            if (name.startsWith('send') || name.startsWith('notify') || name.startsWith('email')) {
+                return `دالة إرسال وإشعار: تتولى إرسال الرسائل أو التنبيهات إلى المستخدمين أو الأنظمة الخارجية.`;
+            }
+            return `دالة تنفيذية (${funcName}): تعالج المنطق البرمجي الخاص بـ "${funcName}" ${params ? `عبر استقبال المعاملات (${params})` : ''} وتنفيذ العمليات المرتبطة بها.`;
+        }
+
+        function inferTablePurpose(tableName, columns) {
+            const t = tableName.toLowerCase();
+            if (t.includes('user') || t.includes('member') || t.includes('account') || t.includes('admin')) {
+                return 'جدول إدارة حسابات المستخدمين والصلاحيات وبيانات الدخول الأساسية.';
+            }
+            if (t.includes('order') || t.includes('invoice') || t.includes('payment') || t.includes('transaction')) {
+                return 'جدول تسجيل المعاملات المالية والطلبات والفواتير وحالات الدفع.';
+            }
+            if (t.includes('product') || t.includes('item') || t.includes('service') || t.includes('course')) {
+                return 'جدول تخزين تفاصيل المنتجات أو الخدمات المتاحة في النظام.';
+            }
+            if (t.includes('log') || t.includes('audit') || t.includes('history')) {
+                return 'جدول تتبع العمليات وسجل الأحداث (Audit Log) للمراجعة والأمان.';
+            }
+            if (t.includes('setting') || t.includes('config')) {
+                return 'جدول حفظ إعدادات النظام الديناميكية القابلة للتعديل.';
+            }
+            return `جدول تخزين بيانات (${tableName}) ويضم (${columns.length}) حقل لتنظيم السجلات المرتبطة بهذا الكيان.`;
+        }
+
+        function inferColumnMeaning(colName, colType, isPK) {
+            const c = colName.toLowerCase();
+            if (isPK || c === 'id') return 'المُعرّف الرقمي الفريد (Primary Key) لتمييز كل سجل.';
+            if (c.endsWith('_id')) return `مفتاح ربط خارجي يشير إلى جدول (${c.replace('_id', '')}).`;
+            if (c.includes('name') || c.includes('title')) return 'حقل نصي لتخزين الاسم أو العنوان.';
+            if (c.includes('email')) return 'البريد الإلكتروني للمستخدم (يُستخدم للتواصل أو الدخول).';
+            if (c.includes('pass') || c.includes('hash')) return 'كلمة المرور المشفرة لأغراض الأمان.';
+            if (c.includes('phone') || c.includes('mobile')) return 'رقم الهاتف للتواصل.';
+            if (c.includes('status') || c.includes('state') || c.includes('is_')) return 'حقل لتحديد الحالة الحالية للسجل.';
+            if (c.includes('created_at') || c.includes('date')) return 'الطابع الزمني لتاريخ إنشاء أو تسجيل البيانات.';
+            if (c.includes('updated_at')) return 'الطابع الزمني لآخر تحديث طرأ على السجل.';
+            if (c.includes('price') || c.includes('amount') || c.includes('total')) return 'قيمة مالية أو رقمية لحساب التكلفة أو الإجمالي.';
+            return `حقل من نوع (${colType}) لتخزين بيانات (${colName}).`;
+        }
+
+        function inferEnvVarMeaning(key) {
+            const k = key.toUpperCase();
+            if (k.includes('DB') || k.includes('DATABASE') || k.includes('SQL')) return 'إعدادات الاتصال بقاعدة البيانات (المضيف، الاسم، أو رابط الاتصال).';
+            if (k.includes('SECRET') || k.includes('KEY') || k.includes('TOKEN') || k.includes('JWT')) return 'مفتاح تشفير سري لتأمين الجلسات والاتصالات.';
+            if (k.includes('PORT') || k.includes('HOST')) return 'عنوان الخادم ومنفذ التشغيل الشبكي.';
+            if (k.includes('DEBUG') || k.includes('ENV')) return 'تحديد بيئة التشغيل (تطوير Development أو إنتاج Production).';
+            return `متغير إعدادات للتحكم في (${key}).`;
+        }
+
+        function buildCodeExecutionSteps(fileName, ext, imports, classes, functions, apiEndpoints) {
+            const steps = [];
+            if (imports.length > 0) {
+                steps.push(`الخطوة 1 (استيراد الاعتماديات): تحميل المكتبات والملفات المرتبطة (${imports.slice(0, 5).join('، ')}${imports.length > 5 ? '...' : ''}) لتوفير الأدوات اللازمة.`);
+            } else {
+                steps.push(`الخطوة 1 (التهيئة): إعداد البيئة الداخلية للملف (${fileName}) دون اعتماد خارجي معقد.`);
+            }
+
+            if (classes.length > 0) {
+                steps.push(`الخطوة 2 (تعريف الكيانات): بناء الكلاسات (${classes.map(c => c.name).join('، ')}) لهيكلة البيانات والعمليات.`);
+            }
+
+            if (functions.length > 0) {
+                steps.push(`الخطوة ${steps.length + 1} (تجهيز الدوال): تعريف (${functions.length}) دالة برمجية تبدأ بـ (${functions.slice(0, 3).map(f => f.name).join('، ')}) لمعالجة البيانات وتنفيذ المنطق.`);
+            }
+
+            if (apiEndpoints.length > 0) {
+                steps.push(`الخطوة ${steps.length + 1} (ربط المسارات): تفعيل نقاط الاتصال (${apiEndpoints.slice(0, 4).join('، ')}) لاستقبال طلبات المستخدمين والرد عليها.`);
+            }
+
+            steps.push(`الخطوة ${steps.length + 1} (التكامل والإخراج): إرجاع المخرجات النهائية أو تمرير البيانات إلى الوحدات وقواعد البيانات المرتبطة.`);
+            return steps;
+        }
+
+        function getLanguageName(ext) {
+            const map = {
+                py: 'Python Script',
+                js: 'JavaScript',
+                ts: 'TypeScript',
+                jsx: 'React JSX',
+                tsx: 'React TSX',
+                php: 'PHP Script',
+                java: 'Java Source',
+                cs: 'C# Source',
+                cpp: 'C++ Source',
+                c: 'C Source',
+                go: 'Go Lang',
+                rb: 'Ruby Script',
+                rs: 'Rust Source',
+                sh: 'Shell Script',
+                html: 'HTML5 Document',
+                css: 'CSS3 Stylesheet'
+            };
+            return map[ext] || `ملف برمجي (.${ext})`;
+        }
+
+        // =========================================================================
+        // 5. الربط المتقاطع بين الملفات المرفوعة (Cross-File Relationship Engine)
+        // =========================================================================
+        function crossLinkProjectFiles() {
+            // إعادة تعيين الروابط
+            analyzedFiles.forEach(f => f.projectLinks = []);
+
+            for (let i = 0; i < analyzedFiles.length; i++) {
+                const fileA = analyzedFiles[i];
+                for (let j = 0; j < analyzedFiles.length; j++) {
+                    if (i === j) continue;
+                    const fileB = analyzedFiles[j];
+
+                    // 1. هل الملف A يستورد الملف B؟
+                    const importsB = (fileA.imports || []).some(imp =>
+                        imp.toLowerCase().includes(fileB.baseName.toLowerCase()) ||
+                        imp.toLowerCase().includes(fileB.fileName.toLowerCase())
+                    );
+
+                    if (importsB) {
+                        fileA.projectLinks.push({
+                            targetFile: fileB.fileName,
+                            relationType: 'يستورد ويعتمد على (Imports)',
+                            explanation: `ملف (${fileA.fileName}) يقوم باستدعاء الدوال أو الكلاسات المعرفة داخل (${fileB.fileName}) لتنفيذ مهامه.`
+                        });
+                        fileB.projectLinks.push({
+                            targetFile: fileA.fileName,
+                            relationType: 'يُستخدم بواسطة (Used By)',
+                            explanation: `يُقدّم (${fileB.fileName}) خدماته ووظائفه البرمجية ليتم استهلاكها داخل (${fileA.fileName}).`
+                        });
+                    }
+
+                    // 2. هل ملف الكود A يتعامل مع جداول موجودة في قاعدة البيانات B؟
+                    if (fileA.category === 'code' && fileB.category === 'database' && fileB.tables) {
+                        const matchedTables = fileB.tables.filter(t =>
+                            new RegExp(`\\b${t.name}\\b`, 'i').test(fileA.rawSnippet) ||
+                            fileA.functions.some(fn => fn.name.toLowerCase().includes(t.name.toLowerCase())) ||
+                            (fileA.classes && fileA.classes.some(cl => cl.name.toLowerCase().includes(t.name.toLowerCase().replace(/s$/, ''))))
+                        );
+
+                        if (matchedTables.length > 0) {
+                            const tableNames = matchedTables.map(t => t.name).join('، ');
+                            fileA.projectLinks.push({
+                                targetFile: fileB.fileName,
+                                relationType: 'يتفاعل مع قاعدة البيانات (DB Access)',
+                                explanation: `يتعامل (${fileA.fileName}) مع الجداول (${tableNames}) المعرفة في (${fileB.fileName}) لقراءة وتخزين البيانات.`
+                            });
+                            fileB.projectLinks.push({
+                                targetFile: fileA.fileName,
+                                relationType: 'تُدار بياناته بواسطة (Managed By)',
+                                explanation: `تتم إدارة واستعلام بيانات الجداول (${tableNames}) عبر الكود الموجود في (${fileA.fileName}).`
+                            });
+                        }
+                    }
+
+                    // 3. هل ملف الكود A يقرأ إعدادات من ملف التكوين B؟
+                    if (fileA.category === 'code' && fileB.category === 'config') {
+                        const readsConfig = (fileA.imports || []).some(imp => imp.toLowerCase().includes(fileB.baseName.toLowerCase())) ||
+                            fileA.rawSnippet.toLowerCase().includes(fileB.fileName.toLowerCase()) ||
+                            (fileB.ext === 'env' && /environ|getenv|dotenv|process\.env/i.test(fileA.rawSnippet));
+
+                        if (readsConfig) {
+                            fileA.projectLinks.push({
+                                targetFile: fileB.fileName,
+                                relationType: 'يقرأ الإعدادات من (Reads Config)',
+                                explanation: `يستمد (${fileA.fileName}) متغيرات التشغيل والربط من ملف الإعدادات (${fileB.fileName}).`
+                            });
+                            fileB.projectLinks.push({
+                                targetFile: fileA.fileName,
+                                relationType: 'يُغذي بالإعدادات (Configures)',
+                                explanation: `يوفر (${fileB.fileName}) القيم التشغيلية اللازمة لعمل (${fileA.fileName}).`
+                            });
+                        }
+                    }
+                }
+            }
+
+            // إزالة التكرار في الروابط لكل ملف
+            analyzedFiles.forEach(file => {
+                const unique = [];
+                const seen = new Set();
+                file.projectLinks.forEach(link => {
+                    const key = `${link.targetFile}_${link.relationType}`;
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        unique.push(link);
+                    }
+                });
+                file.projectLinks = unique;
+            });
+        }
+
+        // =========================================================================
+        // 6. عرض لوحة التحكم والبطاقات وخريطة الارتباطات (UI Rendering)
+        // =========================================================================
+        function renderDashboard() {
+            const statsSection = document.getElementById('stats-section');
+            const filesGrid = document.getElementById('files-grid');
+
+            if (analyzedFiles.length === 0) {
+                statsSection.classList.add('hidden');
+                return;
+            }
+
+            statsSection.classList.remove('hidden');
+
+            // تحديث الإحصائيات
+            const totalFiles = analyzedFiles.length;
+            const totalEntities = analyzedFiles.reduce((acc, f) => acc + (f.entityCount || 0), 0);
+            const totalRelations = analyzedFiles.reduce((acc, f) => acc + (f.projectLinks.length + (f.foreignKeys ? f.foreignKeys.length : 0)), 0);
+            const totalLines = analyzedFiles.reduce((acc, f) => acc + (f.lineCount || 0), 0);
+
+            document.getElementById('stat-files').textContent = totalFiles;
+            document.getElementById('stat-entities').textContent = totalEntities;
+            document.getElementById('stat-relations').textContent = totalRelations;
+            document.getElementById('stat-lines').textContent = totalLines.toLocaleString('ar-EG');
+
+            // رسم خريطة الارتباطات التفاعلية
+            renderArchitectureMap();
+
+            // رسم بطاقات الملفات
+            filesGrid.innerHTML = analyzedFiles.map(file => {
+                const badgeColors = {
+                    code: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800',
+                    database: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800',
+                    config: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800'
+                };
+
+                const iconBg = {
+                    code: 'from-blue-600 to-indigo-600',
+                    database: 'from-emerald-600 to-teal-600',
+                    config: 'from-amber-500 to-orange-600'
+                };
+
+                // ملخص العناصر المكتشفة
+                let entitiesSummary = '';
+                if (file.category === 'database') {
+                    entitiesSummary = `${file.tables.length} جداول • ${file.foreignKeys.length} علاقات • ${Object.keys(file.insertStats).length} جداول بيانات`;
+                } else if (file.category === 'config') {
+                    entitiesSummary = `${file.configKeys.length} مفتاح إعدادات وبيانات`;
+                } else {
+                    entitiesSummary = `${file.classes.length} كلاسات • ${file.functions.length} دوال • ${file.imports.length} اعتماديات`;
+                }
+
+                // عرض الارتباطات السريعة
+                const relationsBadges = file.projectLinks.length > 0
+                    ? file.projectLinks.slice(0, 3).map(l => `
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800">
+                            🔗 ${escapeHtml(l.targetFile)}
+                        </span>
+                    `).join('')
+                    : `<span class="text-xs text-slate-400 dark:text-slate-500">وحدة مستقلة (لا توجد ارتباطات مباشرة مع ملفات أخرى مرفوعة)</span>`;
+
+                return `
+                <article class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-xl hover:border-brand-300 dark:hover:border-brand-700 transition-all duration-300 flex flex-col justify-between overflow-hidden">
+                    <div class="p-6 space-y-5">
+                        <!-- رأس البطاقة -->
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${iconBg[file.category]} text-white flex items-center justify-center font-mono font-extrabold text-sm shadow-md shrink-0 uppercase">
+                                    .${escapeHtml(file.ext)}
+                                </div>
+                                <div class="min-w-0">
+                                    <h4 class="text-lg font-black text-slate-900 dark:text-white truncate" dir="ltr" style="text-align: right;">
+                                        ${escapeHtml(file.fileName)}
+                                    </h4>
+                                    <div class="flex flex-wrap items-center gap-2 mt-1">
+                                        <span class="px-2.5 py-0.5 rounded-md text-xs font-bold border ${badgeColors[file.category]}">
+                                            ${escapeHtml(file.categoryLabel)}
+                                        </span>
+                                        <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                                            ${file.formattedSize} • ${file.lineCount} سطر
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button onclick="removeFile('${file.id}')" title="حذف الملف" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            </button>
+                        </div>
+
+                        <!-- الدور الوظيفي للملف -->
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/60 dark:border-slate-800 space-y-1.5">
+                            <div class="flex items-center gap-2 text-xs font-extrabold text-brand-600 dark:text-brand-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                                <span>الدور في المنظومة: ${escapeHtml(file.roleTitle)}</span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                ${escapeHtml(file.roleSummary)}
+                            </p>
+                        </div>
+
+                        <!-- ملخص المكونات والارتباطات -->
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+                                <span>المكونات المستخرجة:</span>
+                                <span class="text-slate-800 dark:text-slate-200">${entitiesSummary}</span>
+                            </div>
+                            <div class="space-y-1.5">
+                                <span class="block text-xs font-bold text-slate-500 dark:text-slate-400">الارتباطات مع ملفات المشروع:</span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${relationsBadges}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- أزرار الإجراءات (معاينة + تحميل Word بنفس اسم الملف) -->
+                    <div class="px-6 py-4 bg-slate-50/90 dark:bg-slate-950/60 border-t border-slate-200/80 dark:border-slate-800 flex items-center gap-3">
+                        <button onclick="openPreviewModal('${file.id}')" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold text-xs sm:text-sm border border-slate-200 dark:border-slate-700 transition-all cursor-pointer">
+                            <svg class="w-4 h-4 text-brand-600 dark:text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                            <span>معاينة التوثيق</span>
+                        </button>
+
+                        <button onclick="downloadSingleWordDoc('${file.id}')" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-brand-600/20 transition-all cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            <span>تحميل ${escapeHtml(file.baseName)}.doc</span>
+                        </button>
+                    </div>
+                </article>
+                `;
+            }).join('');
+        }
+
+        // رسم خريطة العلاقات المعمارية التفاعلية
+        function renderArchitectureMap() {
+            const container = document.getElementById('architecture-map-container');
+            if (analyzedFiles.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            const nodesHtml = analyzedFiles.map(file => {
+                const borderStyle = {
+                    code: 'border-blue-400 dark:border-blue-600 bg-blue-50/60 dark:bg-blue-950/30',
+                    database: 'border-emerald-400 dark:border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/30',
+                    config: 'border-amber-400 dark:border-amber-600 bg-amber-50/60 dark:bg-amber-950/30'
+                }[file.category];
+
+                const linksList = file.projectLinks.length > 0
+                    ? file.projectLinks.map(l => `
+                        <div class="text-xs flex items-center gap-1.5 text-slate-700 dark:text-slate-300 bg-white/80 dark:bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-200/70 dark:border-slate-700">
+                            <span class="font-bold text-indigo-600 dark:text-indigo-400">${escapeHtml(l.relationType)}:</span>
+                            <span class="font-mono font-semibold">${escapeHtml(l.targetFile)}</span>
+                        </div>
+                    `).join('')
+                    : `<div class="text-xs text-slate-500 dark:text-slate-400 italic">لا توجد روابط خارجية مباشرة مكتشفة</div>`;
+
+                return `
+                    <div onclick="openPreviewModal('${file.id}')" class="min-w-[260px] flex-1 p-4 rounded-2xl border-2 ${borderStyle} cursor-pointer hover:scale-[1.02] transition-transform space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono font-extrabold text-sm text-slate-900 dark:text-white">${escapeHtml(file.fileName)}</span>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-xs">
+                                .${escapeHtml(file.ext)}
+                            </span>
+                        </div>
+                        <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                            ${escapeHtml(file.roleTitle)}
+                        </p>
+                        <div class="space-y-1.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+                            ${linksList}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="flex flex-col md:flex-row items-stretch gap-4">
+                    ${nodesHtml}
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 7. بناء مستند Word الاحترافي (HTML-to-Word Engine) بنفس اسم الملف الأصلي
+        // =========================================================================
+        function generateWordDocumentHTML(file, forPreview = false) {
+            const today = new Date().toLocaleDateString('ar-EG', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+
+            // قسم التفاصيل الخاصة بنوع الملف (برمجي / قاعدة بيانات / إعدادات)
+            let detailedComponentsHTML = '';
+
+            if (file.category === 'database') {
+                // تفاصيل جداول قاعدة البيانات
+                const tablesRows = file.tables.length > 0
+                    ? file.tables.map((tbl, idx) => `
+                        <div style="margin-bottom: 22px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; background-color: #f8fafc;">
+                            <h3 style="color: #0f172a; margin: 0 0 6px 0; font-size: 16px;">
+                                ${idx + 1}. جدول البيانات: <span style="color: #047857; font-family: Consolas, monospace;">${escapeHtml(tbl.name)}</span>
+                            </h3>
+                            <p style="margin: 0 0 10px 0; color: #334155; font-size: 13px;">
+                                <strong>وظيفة الجدول:</strong> ${escapeHtml(tbl.purpose)}
+                            </p>
+                            <table style="width: 100%; border-collapse: collapse; font-size: 12px; background: #ffffff;">
+                                <thead>
+                                    <tr style="background-color: #065f46; color: #ffffff;">
+                                        <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">اسم العمود (Column)</th>
+                                        <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">نوع البيانات (Type)</th>
+                                        <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">القيود والمفاتيح</th>
+                                        <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">الشرح والغرض</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${tbl.columns.map(col => `
+                                        <tr>
+                                            <td style="border: 1px solid #cbd5e1; padding: 7px; font-family: Consolas, monospace; font-weight: bold;">${escapeHtml(col.name)}</td>
+                                            <td style="border: 1px solid #cbd5e1; padding: 7px; font-family: Consolas, monospace; color: #1d4ed8;">${escapeHtml(col.type)}</td>
+                                            <td style="border: 1px solid #cbd5e1; padding: 7px;">
+                                                ${col.isPK ? '🔑 مفتاح أساسي (PK) ' : ''}
+                                                ${col.isNotNull ? '• إلزامي ' : ''}
+                                                ${col.isUnique ? '• فريد ' : ''}
+                                                ${col.isAuto ? '• ترقيم تلقائي' : ''}
+                                                ${!col.isPK && !col.isNotNull && !col.isUnique && !col.isAuto ? 'قياسي' : ''}
+                                            </td>
+                                            <td style="border: 1px solid #cbd5e1; padding: 7px;">${escapeHtml(col.meaning)}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `).join('')
+                    : '<p style="color: #64748b;">لم يتم العثور على جمل CREATE TABLE صريحة؛ قد يحتوي الملف على بيانات استعادة أو استعلامات مباشرة.</p>';
+
+                // العلاقات الخارجية Foreign Keys
+                const fkSection = file.foreignKeys.length > 0 ? `
+                    <h3 style="color: #1e3a8a; border-bottom: 2px solid #dbeafe; padding-bottom: 6px; margin-top: 24px;">
+                        خريطة العلاقات والربط المرجعي بين الجداول (Foreign Keys)
+                    </h3>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                        <thead>
+                            <tr style="background-color: #1e40af; color: #ffffff;">
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">الجدول المصدر</th>
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">حقل الربط</th>
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">الجدول المرتبط به</th>
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">وصف العلاقة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${file.foreignKeys.map(fk => `
+                                <tr>
+                                    <td style="border: 1px solid #cbd5e1; padding: 8px; font-weight: bold;">${escapeHtml(fk.fromTable)}</td>
+                                    <td style="border: 1px solid #cbd5e1; padding: 8px; font-family: Consolas, monospace;">${escapeHtml(fk.fromColumn)}</td>
+                                    <td style="border: 1px solid #cbd5e1; padding: 8px; font-weight: bold; color: #047857;">${escapeHtml(fk.toTable)} (${escapeHtml(fk.toColumn)})</td>
+                                    <td style="border: 1px solid #cbd5e1; padding: 8px;">يربط كل سجل في (${escapeHtml(fk.fromTable)}) بالسجل المقابل له في (${escapeHtml(fk.toTable)}) لضمان تكامل البيانات.</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                ` : '';
+
+                // إحصائيات البيانات المخزنة في النسخة الاحتياطية
+                const insertEntries = Object.entries(file.insertStats);
+                const backupDataSection = insertEntries.length > 0 ? `
+                    <h3 style="color: #1e3a8a; border-bottom: 2px solid #dbeafe; padding-bottom: 6px; margin-top: 24px;">
+                        تحليل البيانات المخزنة في النسخة الاحتياطية (Backup Records)
+                    </h3>
+                    <ul style="line-height: 1.9; font-size: 13px;">
+                        ${insertEntries.map(([tbl, count]) => `
+                            <li><strong>جدول (${escapeHtml(tbl)}):</strong> يحتوي على (${count}) عملية إدراج بيانات (INSERT Statement) جاهزة للاستعادة.</li>
+                        `).join('')}
+                    </ul>
+                ` : '';
+
+                detailedComponentsHTML = `
+                    <h2 style="color: #1e3a8a; border-bottom: 2px solid #2563eb; padding-bottom: 6px; margin-top: 28px;">
+                        رابعاً: التحليل التفصيلي لجداول وحقول قاعدة البيانات
+                    </h2>
+                    ${tablesRows}
+                    ${fkSection}
+                    ${backupDataSection}
+                `;
+            } else if (file.category === 'config') {
+                detailedComponentsHTML = `
+                    <h2 style="color: #1e3a8a; border-bottom: 2px solid #2563eb; padding-bottom: 6px; margin-top: 28px;">
+                        رابعاً: شرح مفاتيح الإعدادات والبيانات داخل الملف
+                    </h2>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                        <thead>
+                            <tr style="background-color: #b45309; color: #ffffff;">
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">المفتاح / العنصر</th>
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">النوع</th>
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">الدور والتأثير في النظام</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${file.configKeys.map(k => `
+                                <tr>
+                                    <td style="border: 1px solid #cbd5e1; padding: 8px; font-family: Consolas, monospace; font-weight: bold;">${escapeHtml(k.name)}</td>
+                                    <td style="border: 1px solid #cbd5e1; padding: 8px;">${escapeHtml(k.type)}</td>
+                                    <td style="border: 1px solid #cbd5e1; padding: 8px;">${escapeHtml(k.desc)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } else {
+                // تفاصيل الملفات البرمجية (Classes & Functions & Imports)
+                const classesHTML = file.classes.length > 0 ? `
+                    <h3 style="color: #1e40af; margin-top: 18px;">1. الكلاسات والكيانات البرمجية (Classes):</h3>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 18px;">
+                        <thead>
+                            <tr style="background-color: #1e3a8a; color: #ffffff;">
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">اسم الكلاس</th>
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">الوراثة / الارتباط</th>
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">الدور الوظيفي</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${file.classes.map(c => `
+                                <tr>
+                                    <td style="border: 1px solid #cbd5e1; padding: 8px; font-family: Consolas, monospace; font-weight: bold;">${escapeHtml(c.name)}</td>
+                                    <td style="border: 1px solid #cbd5e1; padding: 8px;">${c.parent ? escapeHtml(c.parent) : 'كلاس أساسي مستقل'}</td>
+                                    <td style="border: 1px solid #cbd5e1; padding: 8px;">${escapeHtml(c.description)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                ` : '';
+
+                const functionsHTML = file.functions.length > 0 ? `
+                    <h3 style="color: #1e40af; margin-top: 18px;">2. الشرح التفصيلي للدوال والوظائف (Functions & Methods):</h3>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                        <thead>
+                            <tr style="background-color: #2563eb; color: #ffffff;">
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">#</th>
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">اسم الدالة</th>
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">المعاملات (Inputs)</th>
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">ماذا تفعل بالتفصيل؟</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${file.functions.map((fn, idx) => `
+                                <tr>
+                                    <td style="border: 1px solid #cbd5e1; padding: 8px; text-align: center;">${idx + 1}</td>
+                                    <td style="border: 1px solid #cbd5e1; padding: 8px; font-family: Consolas, monospace; font-weight: bold; color: #1d4ed8;">${escapeHtml(fn.name)}()</td>
+                                    <td style="border: 1px solid #cbd5e1; padding: 8px; font-family: Consolas, monospace; font-size: 12px;">${escapeHtml(fn.params)}</td>
+                                    <td style="border: 1px solid #cbd5e1; padding: 8px;">${escapeHtml(fn.purpose)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                ` : '<p style="color: #475569;">يعتمد الملف على تنفيذ مباشر للأوامر (Top-level Script Execution) دون تقسيمه إلى دوال فرعية.</p>';
+
+                detailedComponentsHTML = `
+                    <h2 style="color: #1e3a8a; border-bottom: 2px solid #2563eb; padding-bottom: 6px; margin-top: 28px;">
+                        رابعاً: التحليل التفصيلي لمكونات الكود البرمجي
+                    </h2>
+                    ${classesHTML}
+                    ${functionsHTML}
+                `;
+            }
+
+            // قسم الارتباطات والتبعيات (مع من يرتبط وكيف يعمل)
+            const projectLinksHTML = file.projectLinks.length > 0
+                ? file.projectLinks.map(link => `
+                    <tr>
+                        <td style="border: 1px solid #cbd5e1; padding: 8px; font-family: Consolas, monospace; font-weight: bold;">${escapeHtml(link.targetFile)}</td>
+                        <td style="border: 1px solid #cbd5e1; padding: 8px; color: #4338ca; font-weight: bold;">${escapeHtml(link.relationType)}</td>
+                        <td style="border: 1px solid #cbd5e1; padding: 8px;">${escapeHtml(link.explanation)}</td>
+                    </tr>
+                `).join('')
+                : `<tr><td colspan="3" style="border: 1px solid #cbd5e1; padding: 10px; text-align: center; color: #64748b;">يعمل هذا الملف كوحدة مستقلة أو يعتمد على المكتبات القياسية المذكورة أدناه.</td></tr>`;
+
+            const importsListHTML = file.imports && file.imports.length > 0
+                ? `<p style="margin-top: 10px; font-size: 13px;"><strong>المكتبات والوحدات المستوردة خارجياً:</strong> <span style="font-family: Consolas, monospace; background: #f1f5f9; padding: 3px 8px; border-radius: 4px;">${file.imports.map(escapeHtml).join(' ، ')}</span></p>`
+                : '';
+
+            const bodyInner = `
+                <div dir="rtl" style="font-family: 'Cairo', 'Arial', sans-serif; color: #1e293b; line-height: 1.8;">
+                    <!-- ترويسة المستند الرسمية -->
+                    <div style="background-color: #1e3a8a; color: #ffffff; padding: 24px; border-radius: 10px; margin-bottom: 24px; border-bottom: 5px solid #3b82f6;">
+                        <p style="margin: 0; font-size: 12px; color: #93c5fd; font-weight: bold;">
+                            وثيقة تعريفية وتحليل فني مُولّدة آلياً بواسطة نظام DocuGen Pro
+                        </p>
+                        <h1 style="margin: 8px 0 4px 0; font-size: 24px; font-weight: bold;">
+                            ملف التوثيق الفني لـ: ${escapeHtml(file.fileName)}
+                        </h1>
+                        <p style="margin: 0; font-size: 14px; color: #e2e8f0;">
+                            الدور الوظيفي: ${escapeHtml(file.roleTitle)}
+                        </p>
+                    </div>
+
+                    <!-- أولاً: بطاقة البيانات التعريفية للملف -->
+                    <h2 style="color: #1e3a8a; border-bottom: 2px solid #2563eb; padding-bottom: 6px;">
+                        أولاً: البطاقة التعريفية وبيانات الملف (Metadata)
+                    </h2>
+                    <table style="width: 100%; border-collapse: collapse; margin-bottom: 22px; font-size: 13px;">
+                        <tr>
+                            <td style="border: 1px solid #cbd5e1; padding: 9px; background-color: #f1f5f9; font-weight: bold; width: 25%;">اسم الملف الأصلي</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 9px; font-family: Consolas, monospace; font-weight: bold; width: 25%;">${escapeHtml(file.fileName)}</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 9px; background-color: #f1f5f9; font-weight: bold; width: 25%;">نوع وتصنيف الملف</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 9px; width: 25%;">${escapeHtml(file.categoryLabel)}</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #cbd5e1; padding: 9px; background-color: #f1f5f9; font-weight: bold;">حجم الملف</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 9px;">${escapeHtml(file.formattedSize)}</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 9px; background-color: #f1f5f9; font-weight: bold;">عدد الأسطر البرمجية</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 9px;">${file.lineCount} سطر (${file.nonEmptyLines} سطر فعّال)</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #cbd5e1; padding: 9px; background-color: #f1f5f9; font-weight: bold;">تاريخ التوليد</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 9px;">${today}</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 9px; background-color: #f1f5f9; font-weight: bold;">اسم مستند التوثيق</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 9px; font-family: Consolas, monospace;">${escapeHtml(file.baseName)}.doc</td>
+                        </tr>
+                    </table>
+
+                    <!-- ثانياً: الملخص التنفيذي ودور الملف -->
+                    <h2 style="color: #1e3a8a; border-bottom: 2px solid #2563eb; padding-bottom: 6px;">
+                        ثانياً: الملخص التنفيذي ودور الملف في النظام
+                    </h2>
+                    <div style="background-color: #eff6ff; border-right: 4px solid #2563eb; padding: 14px 18px; border-radius: 6px; margin-bottom: 22px; font-size: 14px;">
+                        <p style="margin: 0 0 8px 0;"><strong>ما هو دور هذا الملف؟</strong><br>${escapeHtml(file.roleSummary)}</p>
+                        <p style="margin: 0;"><strong>آلية العمل والتكامل:</strong><br>${escapeHtml(file.howItWorks)}</p>
+                    </div>
+
+                    <!-- ثالثاً: الارتباطات والتبعيات (مع من يرتبط وكيف يتفاعل) -->
+                    <h2 style="color: #1e3a8a; border-bottom: 2px solid #2563eb; padding-bottom: 6px;">
+                        ثالثاً: خريطة الارتباطات والتبعيات (مع من يرتبط الملف؟)
+                    </h2>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px;">
+                        <thead>
+                            <tr style="background-color: #312e81; color: #ffffff;">
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">الملف / الوحدة المرتبطة</th>
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">نوع العلاقة</th>
+                                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">شرح التفاعل بينهما</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${projectLinksHTML}
+                        </tbody>
+                    </table>
+                    ${importsListHTML}
+
+                    <!-- رابعاً: التحليل التفصيلي للمكونات -->
+                    ${detailedComponentsHTML}
+
+                    <!-- خامساً: خطوات التنفيذ وسير العمل -->
+                    <h2 style="color: #1e3a8a; border-bottom: 2px solid #2563eb; padding-bottom: 6px; margin-top: 28px;">
+                        خامساً: خطوات التنفيذ وسير العمل خطوة بخطوة
+                    </h2>
+                    <ol style="font-size: 14px; line-height: 2; padding-right: 22px;">
+                        ${file.executionSteps.map(step => `<li>${escapeHtml(step)}</li>`).join('')}
+                    </ol>
+
+                    <!-- خاتمة المستند -->
+                    <div style="margin-top: 32px; padding-top: 12px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 12px; color: #64748b;">
+                        تم إنشاء هذا التوثيق تلقائياً للملف (<strong>${escapeHtml(file.fileName)}</strong>) بواسطة منصة <strong>DocuGen Pro</strong>.
+                    </div>
+                </div>
+            `;
+
+            if (forPreview) {
+                return bodyInner;
+            }
+
+            // تغليف المحتوى بترويسة Microsoft Word XML لضمان فتحه بتنسيق كامل في برنامج Word
+            return `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office'
+                      xmlns:w='urn:schemas-microsoft-com:office:word'
+                      xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset='utf-8'>
+                    <title>توثيق ${escapeHtml(file.fileName)}</title>
+                    <!--[if gte mso 9]>
+                    <xml>
+                        <w:WordDocument>
+                            <w:View>Print</w:View>
+                            <w:Zoom>100</w:Zoom>
+                            <w:DoNotOptimizeForBrowser/>
+                        </w:WordDocument>
+                    </xml>
+                    <![endif]-->
+                    <style>
+                        @page {
+                            size: A4;
+                            margin: 2cm;
+                        }
+                        body {
+                            direction: rtl;
+                            text-align: right;
+                            font-family: 'Cairo', 'Arial', sans-serif;
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${bodyInner}
+                </body>
+                </html>
+            `;
+        }
+
+        // تنزيل ملف Word منفرد بنفس اسم الملف الأصلي (مثلاً: app.py -> app.doc)
+        function downloadSingleWordDoc(fileId) {
+            const file = analyzedFiles.find(f => f.id === fileId);
+            if (!file) return;
+
+            const wordHtml = generateWordDocumentHTML(file, false);
+            const blob = new Blob(['\ufeff', wordHtml], {
+                type: 'application/msword;charset=utf-8'
+            });
+
+            const downloadName = `${file.baseName}.doc`;
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = downloadName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast(
+                `تم تنزيل مستند Word: ${downloadName}`,
+                `تم حفظ التوثيق الكامل للملف (${file.fileName}) على جهازك بنفس اسمه.`,
+                'success'
+            );
+        }
+
+        // تنزيل جميع ملفات Word دفعة واحدة (كل ملف باسمه المستقل)
+        function downloadAllWordDocs() {
+            if (analyzedFiles.length === 0) return;
+
+            analyzedFiles.forEach((file, index) => {
+                setTimeout(() => {
+                    downloadSingleWordDoc(file.id);
+                }, index * 450); // فاصل زمني بسيط حتى لا يحظر المتصفح التنزيلات المتعددة
+            });
+        }
+
+        // =========================================================================
+        // 8. إدارة نافذة المعاينة وإجراءات الحذف والتجربة الفورية
+        // =========================================================================
+        function openPreviewModal(fileId) {
+            const file = analyzedFiles.find(f => f.id === fileId);
+            if (!file) return;
+
+            const modal = document.getElementById('preview-modal');
+            document.getElementById('modal-title').textContent = `توثيق الملف: ${file.fileName}`;
+            document.getElementById('modal-subtitle').textContent = `سيتم تنزيله باسم: ${file.baseName}.doc • ${file.roleTitle}`;
+            document.getElementById('modal-content').innerHTML = generateWordDocumentHTML(file, true);
+
+            const downloadBtn = document.getElementById('modal-download-btn');
+            downloadBtn.onclick = () => downloadSingleWordDoc(file.id);
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePreviewModal() {
+            const modal = document.getElementById('preview-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function removeFile(fileId) {
+            analyzedFiles = analyzedFiles.filter(f => f.id !== fileId);
+            crossLinkProjectFiles();
+            renderDashboard();
+            showToast('تمت إزالة الملف', 'تم تحديث قائمة الملفات وخريطة الارتباطات.', 'info');
+        }
+
+        function clearAllFiles() {
+            analyzedFiles = [];
+            renderDashboard();
+            showToast('تم مسح القائمة', 'يمكنك الآن رفع ملفات جديدة لتحليلها.', 'info');
+        }
+
+        // تحميل مشروع تجريبي متكامل (Python + SQL Database Backup + Config) لاختبار الموقع فوراً
+        function loadDemoFiles() {
+            const demoSamples = [
+                {
+                    name: 'database_backup.sql',
+                    content: `-- نسخة احتياطية لقاعدة بيانات نظام إدارة المبيعات والعملاء
+CREATE TABLE users (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    full_name VARCHAR(150) NOT NULL,
+    email VARCHAR(120) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(50) DEFAULT 'staff',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE orders (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT NOT NULL,
+    total_amount DECIMAL(10, 2) NOT NULL,
+    status VARCHAR(40) DEFAULT 'pending',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE audit_logs (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT,
+    action_description TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+INSERT INTO users (full_name, email, password_hash, role) VALUES ('أحمد محمود', 'ahmed@company.com', 'hashed_secret_123', 'admin');
+INSERT INTO orders (user_id, total_amount, status) VALUES (1, 1450.00, 'completed');`
+                },
+                {
+                    name: 'auth_service.py',
+                    content: `import hashlib
+import sqlite3
+from datetime import datetime
+
+DB_PATH = "database_backup.sql"
+TOKEN_EXPIRY_HOURS = 24
+
+class AuthManager:
+    def __init__(self, db_connection):
+        self.conn = db_connection
+
+    def hash_password(self, raw_password):
+        return hashlib.sha256(raw_password.encode()).hexdigest()
+
+    def verify_user_login(self, email, password):
+        hashed = self.hash_password(password)
+        cursor = self.conn.cursor()
+        cursor.execute("SELECT id, full_name, role FROM users WHERE email=? AND password_hash=?", (email, hashed))
+        return cursor.fetchone()
+
+    def register_new_user(self, full_name, email, password):
+        hashed = self.hash_password(password)
+        cursor = self.conn.cursor()
+        cursor.execute("INSERT INTO users (full_name, email, password_hash) VALUES (?, ?, ?)", (full_name, email, hashed))
+        self.conn.commit()
+        return cursor.lastrowid`
+                },
+                {
+                    name: 'main_api.py',
+                    content: `from flask import Flask, request, jsonify
+from auth_service import AuthManager
+import os
+
+app = Flask(__name__)
+API_VERSION = "v2.0"
+
+@app.route("/api/login", methods=["POST"])
+def login_endpoint():
+    data = request.get_json()
+    auth = AuthManager(None)
+    user = auth.verify_user_login(data.get("email"), data.get("password"))
+    if not user:
+        return jsonify({"error": "بيانات الدخول غير صحيحة"}), 401
+    return jsonify({"status": "success", "user": user})
+
+@app.route("/api/orders", methods=["GET"])
+def get_all_orders():
+    # استرجاع الطلبات المرتبطة بجدول orders
+    return jsonify({"orders": [], "version": API_VERSION})
+
+if __name__ == "__main__":
+    app.run(port=int(os.getenv("PORT", 5000)))`
+                },
+                {
+                    name: '.env',
+                    content: `APP_ENV=production
+PORT=5000
+DB_HOST=localhost
+DB_NAME=sales_system_db
+JWT_SECRET_KEY=super_secure_key_2026`
+                }
+            ];
+
+            analyzedFiles = [];
+            demoSamples.forEach(sample => {
+                const ext = sample.name.split('.').pop().toLowerCase();
+                const analysis = analyzeFileIntelligently(sample.name, ext, new Blob([sample.content]).size, sample.content);
+                analyzedFiles.push(analysis);
+            });
+
+            crossLinkProjectFiles();
+            renderDashboard();
+            showToast(
+                'تم تحميل المشروع التجريبي بنجاح!',
+                'تم تحليل 4 ملفات مترابطة (قاعدة بيانات SQL + اسكريبتات Python + ملف إعدادات). جرّب المعاينة أو التحميل بصيغة Word الآن!',
+                'success'
+            );
+        }
+
+        // =========================================================================
+        // 9. أدوات مساعدة عامة (Utilities)
+        // =========================================================================
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 بايت';
+            const k = 1024;
+            const sizes = ['بايت', 'كيلوبايت', 'ميجابايت', 'جيجابايت'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // إغلاق نافذة المعاينة عند الضغط على زر Escape أو خارج الإطار
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closePreviewModal();
+        });
+        document.getElementById('preview-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'preview-modal') closePreviewModal();
+        });
+    </script>
+</body>
+</html>
